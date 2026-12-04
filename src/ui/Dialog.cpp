@@ -53,8 +53,9 @@ void CDialog::setPrompt(const std::string& text, bool echo) {
         newPrompt.pop_back();
     while (!newPrompt.empty() && (newPrompt.back() == ' ' || newPrompt.back() == '\t'))
         newPrompt.pop_back();
-    if (newPrompt.empty())
-        newPrompt = "Password";
+    // pam's default prompt is untranslated when the helper runs without a locale
+    if (newPrompt.empty() || newPrompt == "Password")
+        newPrompt = I18n::localize(I18n::TXT_KEY_PASSWORD);
 
     // a real password prompt: pam wants typed input now, so reveal the field and button
     // if a preceding cue had hidden them. no-op when already visible (password-only auth).
@@ -166,7 +167,7 @@ void CDialog::askConfirm() {
         m_btnRow->addChild(m_authButton);
         m_authButton->setEnabled(true);
     }
-    setInfo("Authenticated. Confirm to allow this action.");
+    setInfo(I18n::localize(I18n::TXT_KEY_CONFIRM_HINT));
 }
 
 void CDialog::setError(const std::string& text) {
@@ -182,9 +183,9 @@ void CDialog::build() {
 
     std::vector<std::pair<std::string, std::string>> fields;
     if (!m_req.actionId.empty())
-        fields.emplace_back("Action", m_req.actionId);
+        fields.emplace_back(I18n::localize(I18n::TXT_KEY_DETAILS_ACTION), m_req.actionId);
     if (!m_req.vendor.empty())
-        fields.emplace_back("Vendor", m_req.vendor);
+        fields.emplace_back(I18n::localize(I18n::TXT_KEY_DETAILS_VENDOR), m_req.vendor);
     if (!m_req.vendorUrl.empty())
         fields.emplace_back("URL", m_req.vendorUrl);
     for (const auto& [k, v] : m_req.details)
@@ -274,7 +275,7 @@ void CDialog::build() {
             return extra > 0.0 ? extra : 0.0;
         };
 
-        const std::string msg = m_req.command.empty() ? m_req.message : std::string{"Allow this action?"};
+        const std::string msg = m_req.command.empty() ? m_req.message : I18n::localize(I18n::TXT_KEY_ALLOW_ACTION);
         extraForText += wrapOverflow(msg, CFontSize::HT_FONT_H3, (double)cfg.passwordFieldWidth, "");
         extraForText += wrapOverflow(m_req.command, CFontSize::HT_FONT_TEXT, (double)cfg.passwordFieldWidth, std::string{palette->m_vars.fontFamilyMonospace});
     }
@@ -297,7 +298,7 @@ void CDialog::build() {
                    ->preferredSize({winWidth, targetHeight})
                    ->minSize({winWidth, targetHeight})
                    ->maxSize({winMax, targetHeight})
-                   ->appTitle("Authentication Required")
+                   ->appTitle(I18n::localize(I18n::TXT_KEY_TITLE))
                    ->appClass("hyprpolkitagent")
                    // inhibit compositor keybinds while the prompt is focused so a focus-cycle
                    // bind can't move keyboard off the dialog mid-password. no-ops where the
@@ -314,7 +315,7 @@ void CDialog::build() {
         if (caps != m_capsLockOn) {
             m_capsLockOn = caps;
             if (m_capsLockLabel && caps)
-                m_capsLockLabel->setText(std::string{"Caps Lock is on"});
+                m_capsLockLabel->setText(I18n::localize(I18n::TXT_KEY_CAPS_LOCK));
             showStatus(m_capsWrap, m_capsShown, caps);
         }
 
@@ -343,7 +344,7 @@ void CDialog::build() {
         wrap->setPositionMode(IElement::HT_POSITION_ABSOLUTE);
         wrap->setPositionFlag(IElement::HT_POSITION_FLAG_HCENTER, true);
         wrap->addChild(CTextBuilder::begin()
-                           ->text(std::string{"Authentication Required"})
+                           ->text(I18n::localize(I18n::TXT_KEY_TITLE))
                            ->fontSize({CFontSize::HT_FONT_H2})
                            ->color([] { return g_pAgent->backend()->getPalette()->m_colors.text; })
                            ->commence());
@@ -378,7 +379,7 @@ void CDialog::build() {
         } else {
             const std::string display = m_req.identities.empty() ? "" : m_req.identities[0].display;
             wrap->addChild(CTextBuilder::begin()
-                               ->text(std::string{"for "} + display)
+                               ->text(I18n::localize(I18n::TXT_KEY_FOR_USER, {{"user", display}}))
                                ->fontSize({CFontSize::HT_FONT_SMALL})
                                ->clampSize({(double)cfg.passwordFieldWidth, -1.0})
                                ->color([] { return g_pAgent->backend()->getPalette()->m_colors.text.darken(0.3); })
@@ -390,7 +391,7 @@ void CDialog::build() {
     {
         std::string msg = m_req.message;
         if (!m_req.command.empty())
-            msg = "Allow this action?";
+            msg = I18n::localize(I18n::TXT_KEY_ALLOW_ACTION);
 
         auto wrap = CRowLayoutBuilder::begin()->commence();
         wrap->setPositionMode(IElement::HT_POSITION_ABSOLUTE);
@@ -482,10 +483,10 @@ void CDialog::build() {
         btnRow->setPositionFlag(IElement::HT_POSITION_FLAG_HCENTER, true);
 
         btnRow->addChild(
-            CButtonBuilder::begin()->label(std::string{"Cancel"})->noBorder(true)->noBg(true)->onMainClick([](CSharedPointer<CButtonElement>) { g_pAgent->cancel(); })->commence());
+            CButtonBuilder::begin()->label(I18n::localize(I18n::TXT_KEY_CANCEL))->noBorder(true)->noBg(true)->onMainClick([](CSharedPointer<CButtonElement>) { g_pAgent->cancel(); })->commence());
 
         m_authButton = CButtonBuilder::begin()
-                           ->label(std::string{"Authenticate"})
+                           ->label(I18n::localize(I18n::TXT_KEY_AUTHENTICATE))
                            ->enabled(m_authEnabled)
                            ->onMainClick([this](CSharedPointer<CButtonElement>) {
                                if (m_confirming)
@@ -505,7 +506,7 @@ void CDialog::build() {
         detailsWrap->setPositionFlag(IElement::HT_POSITION_FLAG_HCENTER, true);
 
         m_detailsButton = CButtonBuilder::begin()
-                              ->label(std::string{"Show details"})
+                              ->label(I18n::localize(I18n::TXT_KEY_SHOW_DETAILS))
                               ->noBorder(true)
                               ->noBg(true)
                               ->fontSize({CFontSize::HT_FONT_SMALL})
@@ -515,7 +516,7 @@ void CDialog::build() {
                                       m_detailsParent->addChild(m_detailsContainer);
                                   else
                                       m_detailsParent->removeChild(m_detailsContainer);
-                                  m_detailsButton->rebuild()->label(std::string{m_detailsVisible ? "Hide details" : "Show details"})->commence();
+                                  m_detailsButton->rebuild()->label(I18n::localize(m_detailsVisible ? I18n::TXT_KEY_HIDE_DETAILS : I18n::TXT_KEY_SHOW_DETAILS))->commence();
                               })
                               ->commence();
         detailsWrap->addChild(m_detailsButton);
