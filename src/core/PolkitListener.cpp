@@ -1,6 +1,7 @@
 #include "PolkitListener.hpp"
 
 #include "Agent.hpp"
+#include "../i18n/Engine.hpp"
 #include "../config/Config.hpp"
 
 #include <cerrno>
@@ -554,7 +555,7 @@ void CPolkitListener::handleLine(SActiveAuth& a, const std::string& line) {
     if (line == "FAILURE") {
         const bool hadPrompt = a.helper.gotPrompt;
         const bool wasSocket = (a.helper.mode == HELPER_SOCKET);
-        g_pAgent->onError("Authentication failed");
+        g_pAgent->onError(I18n::localize(I18n::TXT_KEY_AUTH_FAILED));
         killHelper(a.helper);
         if (!hadPrompt) {
             if (wasSocket && !a.helper.triedFork) {
