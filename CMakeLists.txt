@@ -30,6 +30,8 @@ add_executable(hyprpolkitagent
     src/core/PolkitListener.hpp
     src/ui/Dialog.cpp
     src/ui/Dialog.hpp
+    src/i18n/Engine.cpp
+    src/i18n/Engine.hpp
 )
 
 target_link_libraries(hyprpolkitagent PRIVATE PkgConfig::deps)

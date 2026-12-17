@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../i18n/Engine.hpp"
 #include <hyprutils/memory/SharedPtr.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
@@ -67,5 +68,5 @@ class CDialog {
     bool                                                            m_sawPasswordPrompt = false;
     bool                                                            m_passwordVisible   = true;
     bool                                                            m_confirming        = false;
-    std::string                                                     m_promptText     = "Password";
+    std::string                                                     m_promptText     = I18n::localize(I18n::TXT_KEY_PASSWORD);
 };
